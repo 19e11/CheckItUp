@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Phone Buying Checklist</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f4f7fb; --card:#fff; --text:#172033; --muted:#65708a; --border:#dfe5ef; --accent:#356df3; --accent-strong:#2458d7; --accent-soft:#edf2ff; --toast:#172033; --toast-text:#fff; --shadow:0 18px 55px rgb(30 48 87 / 12%); }
+    @media (prefers-color-scheme:dark) { :root { --bg:#0f1420; --card:#171e2d; --text:#f1f4fb; --muted:#aab4c9; --border:#2b354a; --accent:#7d9eff; --accent-strong:#9db6ff; --accent-soft:#202c4e; --toast:#f1f4fb; --toast-text:#151c2a; --shadow:0 18px 55px rgb(0 0 0 / 32%); } }
+    * { box-sizing:border-box; } body { min-height:100vh; margin:0; padding:24px 14px 40px; background:var(--bg); color:var(--text); font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { width:min(100%,600px); margin:0 auto; } .card { background:var(--card); border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow); padding:clamp(20px,5vw,34px); }
+    .eyebrow { margin:0 0 6px; color:var(--accent); font-size:.78rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; } h1 { margin:0; font-size:clamp(1.65rem,6vw,2.25rem); letter-spacing:-.03em; } .intro { margin:8px 0 22px; color:var(--muted); }
+    .progress-row { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:10px; } #progress { margin:0; color:var(--muted); font-size:.92rem; font-weight:700; } .progress-track { height:8px; overflow:hidden; margin-bottom:20px; background:var(--border); border-radius:99px; } .progress-bar { width:0; height:100%; background:var(--accent); border-radius:inherit; transition:width .3s ease; }
+    .checklist { display:grid; gap:9px; margin:0; padding:0; list-style:none; } .check-row { display:flex; align-items:center; gap:13px; width:100%; min-height:52px; padding:12px 14px; border:1px solid var(--border); border-radius:13px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; transition:background .2s ease,border-color .2s ease,transform .2s ease,opacity .3s ease; } .check-row:hover { background:var(--accent-soft); border-color:var(--accent); } .check-row:active { transform:scale(.99); } .check-row:focus-visible,.reset:focus-visible,.undo:focus-visible { outline:3px solid var(--accent); outline-offset:3px; } .check-row.is-removing { opacity:0; transform:translateX(22px); } .box { flex:0 0 21px; width:21px; height:21px; border:2px solid var(--muted); border-radius:6px; }
+    .empty { padding:28px 12px 18px; text-align:center; } .empty h2 { margin:0 0 7px; font-size:1.35rem; } .empty p { margin:0 0 18px; color:var(--muted); } .celebration { display:none; } .reset { min-height:44px; padding:9px 16px; border:1px solid var(--accent); border-radius:10px; background:var(--accent); color:#fff; font:inherit; font-weight:750; cursor:pointer; } .reset:hover { background:var(--accent-strong); } .card > .reset { width:100%; margin-top:18px; background:transparent; color:var(--accent); } .card > .reset:hover { background:var(--accent-soft); }
+    .toast-region { position:fixed; right:14px; bottom:14px; left:14px; z-index:10; display:grid; justify-items:center; gap:9px; pointer-events:none; } .toast { display:flex; align-items:center; gap:13px; max-width:min(560px,100%); padding:11px 13px 11px 16px; border-radius:12px; background:var(--toast); color:var(--toast-text); box-shadow:0 10px 30px rgb(0 0 0 / 20%); pointer-events:auto; animation:toast-in .25s ease both; } .toast.is-leaving { animation:toast-out .25s ease both; } .toast-message { flex:1; min-width:0; overflow-wrap:anywhere; } .undo { min-height:36px; padding:6px 10px; border:1px solid currentColor; border-radius:8px; background:transparent; color:inherit; font:inherit; font-weight:750; cursor:pointer; }
+    @keyframes toast-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } } @keyframes toast-out { from { opacity:1; } to { opacity:0; transform:translateY(10px); } } @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; animation-duration:.01ms!important; } }
+  </style>
+</head>
+<body>
+  <main><section class="card" aria-labelledby="page-title">
+    <p class="eyebrow">Before you buy</p><h1 id="page-title">Phone buying checklist</h1><p class="intro">Work through every check before signing in or handing over payment.</p>
+    <div class="progress-row"><p id="progress" aria-live="polite">0 of 0 done</p><span id="remaining" class="eyebrow" aria-hidden="true">0 left</span></div>
+    <div class="progress-track" aria-hidden="true"><div id="progress-bar" class="progress-bar"></div></div>
+    <ul id="checklist" class="checklist" aria-label="Phone checks"></ul>
+    <div id="empty-state" class="empty" hidden><pre id="celebration" class="celebration" aria-hidden="true"></pre><h2>All checks done!</h2><p>You’re ready to buy. Nice work.</p></div>
+    <button id="reset" class="reset" type="button">Reset checklist</button>
+  </section></main>
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+  <script>
+    // Edit this array to change the checklist. IDs should remain unique.
+    const ITEMS = [
+      {id:1,text:"Ask the shop to erase the phone (Settings > General > Transfer or Reset > Erase All Content and Settings). It must reach the Hello screen without asking for an Apple ID or password."},
+      {id:2,text:"Check that Find My is off and there is no Activation Lock."},
+      {id:3,text:"Go to Settings > General > VPN & Device Management. There should be no profile or management entry."},
+      {id:4,text:"Dial *#06#. The IMEI should match Settings > General > About and the SIM tray or box."},
+      {id:5,text:"Check the IMEI is not blacklisted using the Sanchar Saathi portal."},
+      {id:6,text:"Look at the model number in Settings > General > About. For India it should end in HN/A. A phone with no physical SIM tray is usually a US eSIM-only model, which is worse for India."},
+      {id:7,text:"Check the serial number on Apple's Check Coverage page. It should show the correct model, 15 Pro."},
+      {id:8,text:"Go to Settings > Battery > Battery Health & Charging. Note the health percentage and the cycle count."},
+      {id:9,text:"A replaced battery showing 100% should have a very low cycle count. High cycles with 100% means the claim does not add up."},
+      {id:10,text:"Go to Settings > General > About > Parts and Service History. Look for Unknown Part or non-genuine labels on the battery, screen or Face ID camera."},
+      {id:11,text:"Ask for the repair bill and who replaced the battery (Apple or a third party)."},
+      {id:12,text:"Check the titanium frame for dents or bent edges."},
+      {id:13,text:"Check the back glass for cracks."},
+      {id:14,text:"Check the camera lenses for chips, cracks, dust or fog inside."},
+      {id:15,text:"Check the screws near the charging port. Scratched or mismatched screws mean it has been opened."},
+      {id:16,text:"Pull out the SIM tray and check the liquid contact indicator. It should be white or silver, not red or pink."},
+      {id:17,text:"Show full-screen white, black and green. Look for lines, dead pixels, dark spots or faded patches."},
+      {id:18,text:"Drag an icon across the whole screen, then type on the keyboard. Test the edges and corners."},
+      {id:19,text:"Scroll fast to check the 120Hz smoothness."},
+      {id:20,text:"Check that the brightness is even and True Tone works."},
+      {id:21,text:"Set up Face ID and unlock the phone with it."},
+      {id:22,text:"Use all three rear lenses (0.5x, 1x, 3x), the flash, and the front camera."},
+      {id:23,text:"Record a video with sound."},
+      {id:24,text:"Make a call to test the earpiece, loudspeaker and mic."},
+      {id:25,text:"Plug in a USB-C cable and check it charges and transfers data."},
+      {id:26,text:"Test the Action button, volume buttons, power button and the vibration."},
+      {id:27,text:"Insert your SIM and check signal and mobile data."},
+      {id:28,text:"Test Wi-Fi and Bluetooth."},
+      {id:29,text:"Check that the Dynamic Island works, plus the auto-rotate and the proximity sensor (the screen turns off during a call)."},
+      {id:30,text:"Check the iOS version is current (Settings > General > Software Update)."},
+      {id:31,text:"Get a proper GST bill with the IMEI written on it."},
+      {id:32,text:"Get the warranty terms and return policy in writing."},
+      {id:33,text:"Compare all three phones on battery cycles, parts history and price before choosing."},
+      {id:34,text:"Sign in with your own Apple ID only after the phone has passed everything above."},
+      {id:35,text:"Set it up as new, without restoring anything from the seller."}
+    ];
+    const STORAGE_KEY="phone-buying-checklist-completed", checklist=document.querySelector("#checklist"), progress=document.querySelector("#progress"), remaining=document.querySelector("#remaining"), progressBar=document.querySelector("#progress-bar"), emptyState=document.querySelector("#empty-state"), celebration=document.querySelector("#celebration"), toastRegion=document.querySelector("#toast-region"), completed=loadCompleted();
+    let partyPlayed=false;
+    function loadCompleted(){try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return new Set(Array.isArray(saved)?saved:[]);}catch(error){return new Set();}}
+    function saveCompleted(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify([...completed]));}catch(error){/* Storage may be unavailable. */}}
+    function renderList(){checklist.replaceChildren();ITEMS.forEach(item=>{if(completed.has(item.id))return;const row=document.createElement("li"),button=document.createElement("button"),box=document.createElement("span"),text=document.createElement("span");button.className="check-row";button.type="button";button.dataset.id=item.id;box.className="box";box.setAttribute("aria-hidden","true");text.textContent=item.text;button.append(box,text);row.append(button);checklist.append(row);});updateProgress();}
+    function updateProgress(){const done=completed.size,total=ITEMS.length;progress.textContent=`${done} of ${total} done`;remaining.textContent=`${total-done} left`;progressBar.style.width=total?`${done/total*100}%`:"0%";emptyState.hidden=done!==total;checklist.hidden=done===total;if(done===total&&!partyPlayed){partyPlayed=true;celebration.setAttribute("aria-hidden","false");partyPopper({message:"ALL CHECKS CLEARED!",sub:"Time to buy that phone.",duration:9000});}if(done!==total){partyPlayed=false;celebration.setAttribute("aria-hidden","true");}}
+    function partyPopper(opts){
+      opts=opts||{};const message=opts.message||"ALL CHECKS CLEARED!",sub=opts.sub||"Time to buy that phone.",reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let duration=opts.duration||9000;const cv=document.createElement("canvas"),ctx=cv.getContext("2d"),colors=["#ff4d6d","#ffd166","#06d6a0","#4cc9f0","#c77dff","#ff9f1c","#fff","#f72585"],chars=["*",".","+","o",":","x","~","="];cv.setAttribute("role","img");cv.setAttribute("aria-label","Party popper celebration: all checklist checks cleared");cv.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;z-index:99999;cursor:pointer";document.body.append(cv);
+      let W,H,dpr,raf,start=performance.now(),last=start,closing=false,closeAt=0,done=false,parts=[],popped=false;
+      function resize(){dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}function rnd(a,b){return a+Math.random()*(b-a)}function pop(a){return a[Math.random()*a.length|0]}function end(){if(done)return;done=true;cancelAnimationFrame(raf);removeEventListener("resize",resize);cv.remove()}
+      function burst(x,y){for(let i=0;i<180;i++){const a=-Math.PI/2+rnd(-.9,.9),v=rnd(350,1200);parts.push({x:x+rnd(-18,18),y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:900,ch:pop(chars),color:pop(colors),size:rnd(14,25),life:rnd(2.5,6),age:0,rot:rnd(0,6.28),vr:rnd(-8,8)})}}
+      function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now-start;if(!popped&&t>1900){popped=true;burst(W/2,H*.42)}if(!closing&&t>duration){closing=true;closeAt=now}const fade=closing?Math.max(0,1-(now-closeAt)/500):Math.min(1,t/400);ctx.clearRect(0,0,W,H);ctx.globalAlpha=fade;ctx.fillStyle="rgba(8,8,16,.68)";ctx.fillRect(0,0,W,H);ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 22px 'Courier New',monospace";if(t<1900){ctx.fillStyle="#fff";ctx.fillText("...",W/2,H*.42)}ctx.font="bold 34px 'Courier New',monospace";ctx.fillStyle="#ffd166";ctx.fillText(".=======.",W/2,H*.48);ctx.fillStyle="#ff4d6d";ctx.fillText(" \\ ^ ^ / ",W/2,H*.52);ctx.fillStyle="#fff";ctx.fillText("  \\ ^ /  ",W/2,H*.56);ctx.fillStyle="#ffd166";ctx.fillText("   \\*/   ",W/2,H*.60);ctx.fillText("    V    ",W/2,H*.64);if(t>1900){ctx.font="bold 28px 'Courier New',monospace";ctx.fillStyle="#ff4d6d";ctx.fillText("* POP! *",W/2,H*.27);ctx.font="bold 24px 'Courier New',monospace";ctx.fillStyle="#ffd166";ctx.fillText("+ ALL CHECKS CLEARED! +",W/2,H*.14);ctx.fillStyle="#fff";ctx.fillText(sub,W/2,H*.19)}for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.age+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.age>p.life||p.y>H+30){parts.splice(i,1);continue}ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot+=p.vr*dt);ctx.globalAlpha=fade*Math.max(0,1-p.age/p.life);ctx.fillStyle=p.color;ctx.font="bold "+p.size+"px 'Courier New',monospace";ctx.fillText(p.ch,0,0);ctx.restore()}ctx.globalAlpha=1;if(closing&&fade<=0)return end();raf=requestAnimationFrame(frame)}
+      resize();addEventListener("resize",resize);cv.addEventListener("click",()=>{closing=true;closeAt=performance.now()});if(reduce){duration=2500}raf=requestAnimationFrame(frame);
+    }
+    function completeItem(id){const item=ITEMS.find(candidate=>candidate.id===id),button=checklist.querySelector(`[data-id="${CSS.escape(String(id))}"]`);if(!item||!button||completed.has(id))return;completed.add(id);saveCompleted();button.classList.add("is-removing");const delay=matchMedia("(prefers-reduced-motion: reduce)").matches?0:300;window.setTimeout(()=>{button.closest("li")?.remove();updateProgress();},delay);showToast(`✔ Done: ${item.text}`,()=>undoItem(id));}
+    function undoItem(id){if(!completed.delete(id))return;saveCompleted();renderList();}
+    function showToast(message,undoCallback){const toast=document.createElement("div"),messageNode=document.createElement("span"),undo=document.createElement("button");toast.className="toast";messageNode.className="toast-message";messageNode.textContent=message;undo.className="undo";undo.type="button";undo.textContent="Undo";undo.addEventListener("click",()=>{undoCallback();dismiss();});toast.append(messageNode,undo);toastRegion.append(toast);const timer=window.setTimeout(dismiss,2000);function dismiss(){window.clearTimeout(timer);if(!toast.isConnected)return;toast.classList.add("is-leaving");window.setTimeout(()=>toast.remove(),250);}}
+    function resetAll(){completed.clear();saveCompleted();renderList();}
+    checklist.addEventListener("click",event=>{const button=event.target.closest(".check-row");if(button)completeItem(Number(button.dataset.id));});document.querySelector("#reset").addEventListener("click",resetAll);renderList();
+  </script>
+</body>
+</html>
